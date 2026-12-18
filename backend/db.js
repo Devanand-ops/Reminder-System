@@ -44,6 +44,7 @@ const dbName =
   (parsedUrl && parsedUrl.pathname ? parsedUrl.pathname.replace(/^\/+/, "") : "") ||
   process.env.DB_NAME ||
   process.env.MYSQL_DATABASE ||
+  process.env.MYSQLDATABASE ||
   "remindly";
 if (!/^[a-zA-Z0-9_]+$/.test(dbName)) {
   throw new Error(`Invalid DB_NAME "${dbName}". Use only letters, numbers, and underscores.`);
@@ -53,6 +54,7 @@ const dbHost =
   (parsedUrl && parsedUrl.hostname) ||
   process.env.DB_HOST ||
   process.env.MYSQL_HOST ||
+  process.env.MYSQLHOST ||
   "127.0.0.1";
 const isLocalDbHost = ["127.0.0.1", "localhost", "::1"].includes(dbHost.toLowerCase());
 const useSsl = process.env.DB_SSL
@@ -65,16 +67,18 @@ const dbConfig = {
     (parsedUrl && parsedUrl.port) ||
     process.env.DB_PORT ||
     process.env.MYSQL_PORT ||
+    process.env.MYSQLPORT ||
     3306
   ),
   user:
     (parsedUrl && parsedUrl.username ? decodeURIComponent(parsedUrl.username) : "") ||
     process.env.DB_USER ||
     process.env.MYSQL_USER ||
+    process.env.MYSQLUSER ||
     "root",
   password:
     (parsedUrl && parsedUrl.password ? decodeURIComponent(parsedUrl.password) : "") ||
-    (process.env.DB_PASSWORD ?? process.env.MYSQL_PASSWORD ?? ""),
+    (process.env.DB_PASSWORD ?? process.env.MYSQL_PASSWORD ?? process.env.MYSQLPASSWORD ?? ""),
   database: dbName,
   allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL
     ? process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === "true"

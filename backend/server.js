@@ -6,7 +6,11 @@ const path = require("path");
 const db = require("./db");
 const mailer = require("./mailer");
 
-const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+const host =
+  process.env.HOST ||
+  (process.env.NODE_ENV === "production" || process.env.RAILWAY_ENVIRONMENT || process.env.RENDER
+    ? "0.0.0.0"
+    : "127.0.0.1");
 const preferredPort = Number(process.env.PORT) || 4173;
 let port = preferredPort;
 const backendRoot = __dirname;
