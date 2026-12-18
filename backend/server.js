@@ -7,8 +7,11 @@ const db = require("./db");
 const mailer = require("./mailer");
 
 const host =
-  process.env.HOST ||
-  (process.env.NODE_ENV === "production" || process.env.RAILWAY_ENVIRONMENT || process.env.RENDER
+  process.env.BIND_HOST ||
+  (process.env.NODE_ENV === "production" ||
+  process.env.RAILWAY_ENVIRONMENT ||
+  process.env.RAILWAY_PROJECT_ID ||
+  process.env.RENDER
     ? "0.0.0.0"
     : "127.0.0.1");
 const preferredPort = Number(process.env.PORT) || 4173;
@@ -589,7 +592,21 @@ async function processDueReminderEmails() {
   }
 }
 
-db.initDatabase()
+async function initDatabaseWithRetry(retries = 6, delayMs = 2500) {
+  for (let attempt = 1; attempt <= retries; attempt += 1) {
+    try {
+      await db.initDatabase();
+      return;
+    } catch (error) {
+      const transient = ["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "EAI_AGAIN", "PROTOCOL_CONNECTION_LOST"].includes(error && error.code);
+      if (!transient || attempt === retries) throw error;
+      console.warn(`MySQL not ready yet (attempt ${attempt}/${retries}): ${error.message}. Retrying...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
+initDatabaseWithRetry()
   .then(() => {
     startServer();
     if (mailer.isSmtpConfigured()) {
