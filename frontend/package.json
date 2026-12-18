@@ -1,0 +1,9 @@
+{
+  "name": "remindly-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node ../backend/server.js",
+    "start": "node ../backend/server.js"
+  }
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1797492735638,
+    "title": "haircut",
+    "category": "personal",
+    "time": "6:00 AM",
+    "date": "2026-12-18",
+    "completed": false
+  },
+  {
+    "id": 1797492528154,
+    "title": "call friend",
+    "category": "personal",
+    "time": "9:00 AM",
+    "date": "Today",
+    "completed": false
+  },
+  {
+    "id": 1797492495421,
+    "title": "complete task",
+    "category": "work",
+    "time": "9:00 AM",
+    "date": "Today",
+    "completed": false
+  },
+  {
+    "id": 3,
+    "title": "Pick up prescription",
+    "category": "health",
+    "time": "2:00 PM",
+    "date": "Today",
+    "completed": false
+  },
+  {
+    "id": 4,
+    "title": "Call Mom",
+    "category": "personal",
+    "time": "6:30 PM",
+    "date": "Today",
+    "completed": false
+  }
+]

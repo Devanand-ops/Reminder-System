@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Remindly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <section class="login-page" id="login-page" aria-label="Login">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm6-6v-5.2a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1a6 6 0 0 0-4.5 5.8V16l-2 2v1h16v-1l-2-2Z"/></svg>
+        </span>
+        <span>Remindly</span>
+      </div>
+      <div class="login-card">
+        <p class="eyebrow">A calmer, brighter day</p>
+        <h1>Sign in to your space</h1>
+        <form id="login-form" novalidate>
+          <label>Email address
+            <input id="login-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </label>
+          <label>Password
+            <div class="password-field">
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required />
+              <button type="button" id="toggle-password" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <p class="login-error" id="login-error" role="alert"></p>
+          <button class="login-button" type="submit">Sign in</button>
+        </form>
+        <p class="account-prompt">Don't have an account? <button type="button" id="show-signup">Sign up</button></p>
+
+        <form id="signup-form" autocomplete="off" novalidate hidden>
+          <label>Full name
+            <input id="signup-name" type="text" autocomplete="name" placeholder="Your name" minlength="2" required />
+          </label>
+          <label>Email address
+            <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <span class="field-status" id="signup-email-status" aria-live="polite"></span>
+          </label>
+          <div class="verification-wrap" id="signup-verification-wrap" hidden>
+            <label for="signup-code">Email verification code</label>
+            <div class="code-field">
+              <input id="signup-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit code" />
+              <button type="button" class="verify-code-button" id="verify-code-button" hidden>Verify</button>
+              <button type="button" class="send-code-button" id="send-verification-code">Send code</button>
+            </div>
+            <span class="field-status" id="signup-code-status" aria-live="polite"></span>
+          </div>
+          <label>Password
+            <div class="password-field">
+              <input id="signup-password" type="password" autocomplete="off" data-lpignore="true" placeholder="Create a password" minlength="6" required />
+              <button type="button" id="toggle-signup-password" aria-label="Show password">Show</button>
+            </div>
+            <ul class="password-rules" id="signup-password-rules" aria-live="polite">
+              <li data-rule="length">6+ characters</li>
+              <li data-rule="upper">1 uppercase</li>
+              <li data-rule="lower">1 lowercase</li>
+              <li data-rule="number">1 number</li>
+              <li data-rule="special">1 special char</li>
+            </ul>
+          </label>
+          <p class="login-error" id="signup-error" role="alert"></p>
+          <button class="login-button" type="submit">Create account</button>
+          <p class="account-prompt">Already have an account? <button type="button" id="show-signin">Sign in</button></p>
+        </form>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Remindly home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm6-6v-5.2a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1a6 6 0 0 0-4.5 5.8V16l-2 2v1h16v-1l-2-2Z"/></svg>
+        </span>
+        <span>Remindly</span>
+      </a>
+
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="today">
+          <svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z"/></svg>
+          <span>Today</span>
+          <b id="today-count">4</b>
+        </button>
+        <button class="nav-item" data-view="upcoming">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Upcoming</span>
+        </button>
+        <button class="nav-item" data-view="completed">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+          <span>Completed</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="section-heading">
+          <span>Lists</span>
+          <button class="icon-button small" id="add-list" aria-label="Add list">+</button>
+        </div>
+        <div id="list-container"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="profile-menu" id="profile-menu" role="menu" hidden>
+          <button class="profile-menu-item" id="logout-button" type="button" role="menuitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+            <span>Log out</span>
+          </button>
+        </div>
+        <button class="profile" id="profile-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu" title="Account menu">
+          <span class="avatar">JD</span>
+          <span class="profile-copy"><strong>Jordan Davis</strong><small>jordan@example.com</small></span>
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="date-label">Thursday, December 17</p>
+          <h1 id="page-title">Today</h1>
+          <p class="optimism-note" id="optimism-note">Ready to make today feel effortless.</p>
+        </div>
+        <div class="header-actions">
+          <button class="icon-button" id="search-button" aria-label="Search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+          </button>
+          <button class="add-button" id="add-reminder">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add reminder</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="search-wrap" id="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="search-input" type="search" placeholder="Search reminders..." />
+      </div>
+
+      <section class="overview" aria-label="Reminder overview">
+        <article class="stat-card coral">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div><span>Due today</span><strong id="due-today">4</strong></div>
+        </article>
+        <article class="stat-card amber">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div><span>Upcoming</span><strong id="upcoming-count">7</strong></div>
+        </article>
+        <article class="stat-card mint">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></div>
+          <div><span>Completed</span><strong id="completed-count">12</strong></div>
+        </article>
+      </section>
+
+      <section class="momentum-card" id="momentum-card" aria-label="Daily momentum">
+        <div class="momentum-head">
+          <span class="momentum-label" id="momentum-label">Today's momentum</span>
+          <strong class="momentum-value" id="momentum-value">0%</strong>
+        </div>
+        <div class="momentum-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="momentum-track">
+          <div class="momentum-fill" id="momentum-fill"></div>
+        </div>
+      </section>
+
+      <section class="reminder-section">
+        <div class="section-toolbar">
+          <div class="tabs" id="main-tabs" role="tablist"></div>
+          <button class="sort-button" id="sort-button">
+            <svg viewBox="0 0 24 24"><path d="M8 7h8M6 12h12M9 17h6"/></svg>
+            <span>Sort</span>
+          </button>
+        </div>
+
+        <div class="reminder-list" id="reminder-list"></div>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <div><p class="eyebrow">Plan something good</p><h2 id="modal-title">What's next on your list?</h2></div>
+          <button class="icon-button" id="close-modal" aria-label="Close">×</button>
+        </div>
+        <form id="reminder-form">
+          <label>Title<input id="reminder-title" required placeholder="e.g. Call the dentist" /></label>
+          <label>Message
+            <textarea id="reminder-message" rows="3" maxlength="1000" placeholder="Add a message or details for this reminder (sent in email)..."></textarea>
+          </label>
+          <div class="form-row">
+            <label>Date<input id="reminder-date" type="date" required /></label>
+            <label>Time
+              <div class="time-picker">
+                <select id="reminder-hour" aria-label="Hour" required>
+                  <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                  <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                  <option value="7">7</option><option value="8">8</option><option value="9" selected>9</option>
+                  <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+                </select>
+                <select id="reminder-minute" aria-label="Minute" required>
+                  <option value="00" selected>00</option><option value="01">01</option><option value="02">02</option>
+                  <option value="03">03</option><option value="04">04</option><option value="05">05</option>
+                  <option value="06">06</option><option value="07">07</option><option value="08">08</option>
+                  <option value="09">09</option><option value="10">10</option><option value="11">11</option>
+                  <option value="12">12</option><option value="13">13</option><option value="14">14</option>
+                  <option value="15">15</option><option value="16">16</option><option value="17">17</option>
+                  <option value="18">18</option><option value="19">19</option><option value="20">20</option>
+                  <option value="21">21</option><option value="22">22</option><option value="23">23</option>
+                  <option value="24">24</option><option value="25">25</option><option value="26">26</option>
+                  <option value="27">27</option><option value="28">28</option><option value="29">29</option>
+                  <option value="30">30</option><option value="31">31</option><option value="32">32</option>
+                  <option value="33">33</option><option value="34">34</option><option value="35">35</option>
+                  <option value="36">36</option><option value="37">37</option><option value="38">38</option>
+                  <option value="39">39</option><option value="40">40</option><option value="41">41</option>
+                  <option value="42">42</option><option value="43">43</option><option value="44">44</option>
+                  <option value="45">45</option><option value="46">46</option><option value="47">47</option>
+                  <option value="48">48</option><option value="49">49</option><option value="50">50</option>
+                  <option value="51">51</option><option value="52">52</option><option value="53">53</option>
+                  <option value="54">54</option><option value="55">55</option><option value="56">56</option>
+                  <option value="57">57</option><option value="58">58</option><option value="59">59</option>
+                </select>
+                <select id="reminder-period" aria-label="AM or PM" required>
+                  <option value="AM" selected>AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </label>
+          </div>
+          <label>List
+            <select id="reminder-list-select">
+              <option value="personal">Personal</option>
+              <option value="work">Work</option>
+              <option value="health">Health</option>
+            </select>
+          </label>
+          <p class="form-error" id="reminder-error" role="alert"></p>
+          <button class="submit-button" type="submit">Create reminder</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="list-modal-backdrop" hidden>
+      <section class="modal list-modal" role="dialog" aria-modal="true" aria-labelledby="list-modal-title">
+        <div class="modal-header">
+          <div><p class="eyebrow">New list</p><h2 id="list-modal-title">Add a list</h2></div>
+          <button class="icon-button" id="close-list-modal" aria-label="Close">×</button>
+        </div>
+        <form id="list-form">
+          <label>List name<input id="list-name" required maxlength="40" placeholder="e.g. Shopping" /></label>
+          <button class="submit-button" type="submit">Add list</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="delete-list-modal-backdrop" hidden>
+      <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-list-title">
+        <div class="confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>
+        </div>
+        <h2 id="delete-list-title">Delete list?</h2>
+        <p id="delete-list-message">This list and its reminders will no longer appear in the sidebar.</p>
+        <div class="confirm-actions">
+          <button class="cancel-button" id="cancel-delete-list" type="button">Cancel</button>
+          <button class="delete-button" id="confirm-delete-list" type="button">Delete list</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
