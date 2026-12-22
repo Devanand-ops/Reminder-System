@@ -57,6 +57,7 @@ button { cursor: pointer; }
 .login-card label { display: grid; gap: 8px; color: #74777a; font-size: 12px; font-weight: 700; }
 .login-card input { width: 100%; height: 46px; border: 1px solid var(--line); border-radius: 10px; background: white; padding: 0 12px; outline: none; }
 .login-card input:focus { border-color: #bbb5a7; }
+.login-card input:disabled, .login-card input[readonly] { background: #f6f4ee; color: #6f757c; cursor: not-allowed; }
 .password-field { position: relative; }
 .password-field input { padding-right: 58px; }
 .password-field button { position: absolute; right: 8px; top: 8px; height: 30px; border: 0; background: transparent; color: #777a76; font-size: 11px; }
