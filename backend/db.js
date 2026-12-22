@@ -137,35 +137,10 @@ async function seedUsers() {
   const [[userCountRow]] = await pool.query("SELECT COUNT(*) AS count FROM `users`");
   if (userCountRow.count > 0) return;
 
-  const seedList = [
-    { name: "Jordan Davis", email: "jordan@example.com", password: "password123" }
-  ];
-  const usersFile = path.join(backendRoot, "users.json");
-  if (fs.existsSync(usersFile)) {
-    try {
-      const jsonUsers = JSON.parse(fs.readFileSync(usersFile, "utf8"));
-      if (Array.isArray(jsonUsers)) {
-        for (const entry of jsonUsers) {
-          if (entry && entry.email && entry.password && entry.name) {
-            seedList.push({
-              name: String(entry.name).trim(),
-              email: String(entry.email).trim().toLowerCase(),
-              password: String(entry.password)
-            });
-          }
-        }
-      }
-    } catch {
-      // Ignore malformed legacy users.json
-    }
-  }
-
-  for (const user of seedList) {
-    await pool.execute(
-      "INSERT IGNORE INTO `users` (`name`, `email`, `password_hash`) VALUES (?, ?, ?)",
-      [user.name, user.email, hashPassword(user.password)]
-    );
-  }
+  await pool.execute(
+    "INSERT IGNORE INTO `users` (`name`, `email`, `password_hash`) VALUES (?, ?, ?)",
+    ["Jordan Davis", "jordan@example.com", hashPassword("password123")]
+  );
 }
 
 async function getDefaultOwnerId() {
@@ -202,23 +177,12 @@ async function seedReminders() {
   if (defaultUserId === null) return;
 
   const todayKey = getLocalDateKey(new Date());
-  let items = [
+  const items = [
     { id: 1, title: "Schedule dentist appointment", category: "personal", time: "9:00 AM", date: todayKey, completed: false },
     { id: 2, title: "Submit quarterly report", category: "work", time: "11:30 AM", date: todayKey, completed: false },
     { id: 3, title: "Pick up prescription", category: "health", time: "2:00 PM", date: todayKey, completed: false },
     { id: 4, title: "Call Mom", category: "personal", time: "6:30 PM", date: todayKey, completed: false }
   ];
-  const dataFile = path.join(backendRoot, "reminders.json");
-  if (fs.existsSync(dataFile)) {
-    try {
-      const jsonReminders = JSON.parse(fs.readFileSync(dataFile, "utf8"));
-      if (Array.isArray(jsonReminders) && jsonReminders.length > 0) {
-        items = jsonReminders;
-      }
-    } catch {
-      // Fall back to default reminders
-    }
-  }
 
   for (const item of items) {
     if (!item || !item.title) continue;
