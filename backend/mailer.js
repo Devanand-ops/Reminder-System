@@ -72,6 +72,26 @@ async function sendVerificationCodeEmail({ to, name, code }) {
   });
 }
 
+async function sendPasswordResetCodeEmail({ to, name, code }) {
+  const firstName = (name || "there").trim().split(" ")[0];
+  return sendMail({
+    to,
+    subject: `${code} is your Remindly password reset code`,
+    text: `Hi ${firstName},\n\nUse this OTP code to reset your Remindly password: ${code}\n\nThis code expires in 10 minutes.\n\nIf you didn't request a password reset, you can safely ignore this email.`,
+    html: `
+      <div style="font-family: 'DM Sans', Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; background: #fbfaf7; border-radius: 16px; color: #20242a;">
+        <h2 style="margin: 0 0 8px; color: #ee765f;">Remindly Password Reset</h2>
+        <p style="margin: 0 0 16px;">Hi ${escapeEmailHtml(firstName)},</p>
+        <p style="margin: 0 0 16px;">Enter this 6-digit OTP code in Remindly to verify your identity and set a new password:</p>
+        <div style="font-size: 28px; font-weight: 700; letter-spacing: 6px; padding: 14px 20px; background: #ffffff; border: 1px solid #ecebe8; border-radius: 12px; text-align: center; margin: 0 0 16px;">
+          ${escapeEmailHtml(code)}
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #74777a;">This code expires in 10 minutes.</p>
+      </div>
+    `
+  });
+}
+
 async function sendWelcomeEmail({ to, name }) {
   const firstName = (name || "there").trim().split(" ")[0];
   return sendMail({
@@ -138,6 +158,7 @@ module.exports = {
   isSmtpConfigured,
   verifySmtp,
   sendVerificationCodeEmail,
+  sendPasswordResetCodeEmail,
   sendWelcomeEmail,
   sendReminderEmail
 };

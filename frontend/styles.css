@@ -61,6 +61,11 @@ button { cursor: pointer; }
 .password-field input { padding-right: 58px; }
 .password-field button { position: absolute; right: 8px; top: 8px; height: 30px; border: 0; background: transparent; color: #777a76; font-size: 11px; }
 .login-error, .form-error { min-height: 18px; margin: 0; color: #d85f50; font-size: 12px; }
+.login-links { display: flex; justify-content: flex-end; margin-top: -6px; }
+.text-link { border: 0; background: transparent; padding: 2px; color: var(--coral); font-size: 12px; font-weight: 700; }
+.text-link:hover { text-decoration: underline; }
+.reset-password-wrap { display: grid; gap: 14px; }
+.reset-password-wrap[hidden] { display: none; }
 .field-status { min-height: 15px; font-size: 11px; font-weight: 600; color: #858990; }
 .field-status.valid { color: #3b8d72; }
 .field-status.invalid { color: #d85f50; }

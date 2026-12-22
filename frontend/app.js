@@ -1200,15 +1200,18 @@ function getSignupPasswordError(password) {
   return missing.length ? `Password must include ${missing.join(", ")}.` : "";
 }
 
-function updateSignupPasswordRules({ highlightMissing = false } = {}) {
-  const password = signupPasswordInput.value;
+function updatePasswordRulesFor(password, rulesList, { highlightMissing = false } = {}) {
   const checks = getPasswordRuleChecks(password);
   const showMissing = highlightMissing || password.length > 0;
-  for (const li of signupPasswordRules.querySelectorAll("li[data-rule]")) {
+  for (const li of rulesList.querySelectorAll("li[data-rule]")) {
     const met = Boolean(checks[li.dataset.rule]);
     li.classList.toggle("met", met);
     li.classList.toggle("missing", !met && showMissing);
   }
+}
+
+function updateSignupPasswordRules({ highlightMissing = false } = {}) {
+  updatePasswordRulesFor(signupPasswordInput.value, signupPasswordRules, { highlightMissing });
 }
 
 signupPasswordInput.addEventListener("input", () => {
@@ -1350,6 +1353,254 @@ document.addEventListener("keydown", (event) => {
     closeProfileMenu();
     profileButton.focus();
   }
+});
+
+const forgotForm = document.querySelector("#forgot-form");
+const forgotEmailInput = document.querySelector("#forgot-email");
+const forgotEmailStatus = document.querySelector("#forgot-email-status");
+const forgotOtpWrap = document.querySelector("#forgot-otp-wrap");
+const forgotCodeInput = document.querySelector("#forgot-code");
+const forgotCodeStatus = document.querySelector("#forgot-code-status");
+const sendResetCodeButton = document.querySelector("#send-reset-code");
+const verifyResetCodeButton = document.querySelector("#verify-reset-code");
+const forgotPasswordWrap = document.querySelector("#forgot-password-wrap");
+const forgotNewPasswordInput = document.querySelector("#forgot-new-password");
+const forgotConfirmPasswordInput = document.querySelector("#forgot-confirm-password");
+const forgotPasswordRules = document.querySelector("#forgot-password-rules");
+const forgotError = document.querySelector("#forgot-error");
+let resetOtpSentForEmail = "";
+let resetOtpVerifiedForEmail = "";
+
+function setStatusEl(el, text, tone) {
+  el.textContent = text;
+  el.className = tone ? `field-status ${tone}` : "field-status";
+}
+
+function resetForgotPasswordUi() {
+  resetOtpSentForEmail = "";
+  resetOtpVerifiedForEmail = "";
+  forgotEmailInput.disabled = false;
+  sendResetCodeButton.hidden = false;
+  sendResetCodeButton.disabled = false;
+  sendResetCodeButton.textContent = "Send OTP";
+  forgotOtpWrap.hidden = true;
+  forgotCodeInput.value = "";
+  forgotCodeInput.disabled = false;
+  verifyResetCodeButton.disabled = false;
+  verifyResetCodeButton.textContent = "Verify";
+  verifyResetCodeButton.classList.remove("verified");
+  forgotPasswordWrap.hidden = true;
+  forgotNewPasswordInput.value = "";
+  forgotConfirmPasswordInput.value = "";
+  updatePasswordRulesFor("", forgotPasswordRules);
+  setStatusEl(forgotEmailStatus, "", "");
+  setStatusEl(forgotCodeStatus, "", "");
+  forgotError.textContent = "";
+}
+
+function bindPasswordToggle(buttonSelector, inputEl) {
+  document.querySelector(buttonSelector).addEventListener("click", (event) => {
+    const showing = inputEl.type === "text";
+    inputEl.type = showing ? "password" : "text";
+    event.currentTarget.textContent = showing ? "Show" : "Hide";
+    event.currentTarget.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+  });
+}
+
+bindPasswordToggle("#toggle-forgot-password", forgotNewPasswordInput);
+bindPasswordToggle("#toggle-forgot-confirm-password", forgotConfirmPasswordInput);
+
+forgotNewPasswordInput.addEventListener("input", () => {
+  forgotError.textContent = "";
+  updatePasswordRulesFor(forgotNewPasswordInput.value, forgotPasswordRules);
+});
+
+forgotConfirmPasswordInput.addEventListener("input", () => {
+  forgotError.textContent = "";
+});
+
+forgotCodeInput.addEventListener("input", () => {
+  const digitsOnly = forgotCodeInput.value.replace(/\D+/g, "").slice(0, 6);
+  if (forgotCodeInput.value !== digitsOnly) {
+    forgotCodeInput.value = digitsOnly;
+  }
+  forgotError.textContent = "";
+  if (resetOtpVerifiedForEmail !== forgotEmailInput.value.trim().toLowerCase()) {
+    setStatusEl(forgotCodeStatus, "", "");
+  }
+});
+
+forgotEmailInput.addEventListener("input", () => {
+  forgotError.textContent = "";
+  const email = forgotEmailInput.value.trim().toLowerCase();
+  if ((resetOtpSentForEmail && resetOtpSentForEmail !== email) || (resetOtpVerifiedForEmail && resetOtpVerifiedForEmail !== email)) {
+    resetOtpSentForEmail = "";
+    resetOtpVerifiedForEmail = "";
+    forgotOtpWrap.hidden = true;
+    forgotPasswordWrap.hidden = true;
+    forgotCodeInput.value = "";
+    forgotCodeInput.disabled = false;
+    verifyResetCodeButton.disabled = false;
+    verifyResetCodeButton.textContent = "Verify";
+    verifyResetCodeButton.classList.remove("verified");
+    sendResetCodeButton.hidden = false;
+    sendResetCodeButton.textContent = "Send OTP";
+    setStatusEl(forgotCodeStatus, "", "");
+  }
+  setStatusEl(forgotEmailStatus, "", "");
+});
+
+document.querySelector("#show-forgot-password").addEventListener("click", () => {
+  loginForm.hidden = true;
+  signupForm.hidden = true;
+  document.querySelector(".account-prompt").hidden = true;
+  resetForgotPasswordUi();
+  const typed = loginEmail.value.trim();
+  if (isValidEmail(typed)) {
+    forgotEmailInput.value = typed;
+  }
+  forgotForm.hidden = false;
+  document.querySelector(".login-card .eyebrow").textContent = "Account recovery";
+  document.querySelector(".login-card h1").textContent = "Reset your password";
+  forgotEmailInput.focus();
+});
+
+document.querySelector("#back-to-signin").addEventListener("click", () => {
+  forgotForm.hidden = true;
+  loginForm.hidden = false;
+  document.querySelector(".account-prompt").hidden = false;
+  document.querySelector(".login-card .eyebrow").textContent = "A calmer, brighter day";
+  document.querySelector(".login-card h1").textContent = "Sign in to your space";
+  resetForgotPasswordUi();
+  loginError.textContent = "";
+  loginEmail.focus();
+});
+
+sendResetCodeButton.addEventListener("click", async () => {
+  const email = forgotEmailInput.value.trim().toLowerCase();
+  forgotError.textContent = "";
+  if (!isValidEmail(email)) {
+    setStatusEl(forgotEmailStatus, "Enter a valid email address.", "invalid");
+    forgotEmailInput.focus();
+    return;
+  }
+  sendResetCodeButton.disabled = true;
+  sendResetCodeButton.textContent = "Sending...";
+  const sent = await apiRequest(
+    "/api/auth/forgot-password/send-code",
+    "POST",
+    { email },
+    { silentError: true }
+  );
+  sendResetCodeButton.disabled = false;
+  if (!sent) {
+    sendResetCodeButton.textContent = resetOtpSentForEmail === email ? "Resend" : "Send OTP";
+    const errMsg = apiRequest.lastError || "Could not send reset OTP.";
+    setStatusEl(forgotEmailStatus, errMsg, "invalid");
+    forgotEmailInput.focus();
+    return;
+  }
+  resetOtpSentForEmail = email;
+  resetOtpVerifiedForEmail = "";
+  sendResetCodeButton.textContent = "Resend";
+  forgotOtpWrap.hidden = false;
+  forgotCodeInput.disabled = false;
+  forgotCodeInput.value = "";
+  verifyResetCodeButton.disabled = false;
+  verifyResetCodeButton.textContent = "Verify";
+  verifyResetCodeButton.classList.remove("verified");
+  forgotPasswordWrap.hidden = true;
+  setStatusEl(forgotEmailStatus, sent.message || `OTP sent to ${email}`, "valid");
+  setStatusEl(forgotCodeStatus, "Enter the 6-digit OTP and click Verify.", "");
+  forgotCodeInput.focus();
+});
+
+verifyResetCodeButton.addEventListener("click", async () => {
+  const email = forgotEmailInput.value.trim().toLowerCase();
+  const code = forgotCodeInput.value.trim();
+  forgotError.textContent = "";
+  if (!/^\d{6}$/.test(code)) {
+    setStatusEl(forgotCodeStatus, "Enter the 6-digit OTP sent to your email.", "invalid");
+    forgotCodeInput.focus();
+    return;
+  }
+  verifyResetCodeButton.disabled = true;
+  verifyResetCodeButton.textContent = "Verifying...";
+  const result = await apiRequest(
+    "/api/auth/forgot-password/verify-code",
+    "POST",
+    { email, code },
+    { silentError: true }
+  );
+  if (!result || !result.verified) {
+    verifyResetCodeButton.disabled = false;
+    verifyResetCodeButton.textContent = "Verify";
+    resetOtpVerifiedForEmail = "";
+    setStatusEl(forgotCodeStatus, apiRequest.lastError || "Invalid OTP code.", "invalid");
+    forgotCodeInput.focus();
+    return;
+  }
+  resetOtpVerifiedForEmail = email;
+  verifyResetCodeButton.textContent = "Verified";
+  verifyResetCodeButton.classList.add("verified");
+  sendResetCodeButton.hidden = true;
+  forgotEmailInput.disabled = true;
+  forgotCodeInput.disabled = true;
+  forgotPasswordWrap.hidden = false;
+  setStatusEl(forgotCodeStatus, "OTP verified! Enter your new password below.", "valid");
+  forgotNewPasswordInput.focus();
+});
+
+forgotForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  forgotError.textContent = "";
+  const email = forgotEmailInput.value.trim().toLowerCase();
+  const code = forgotCodeInput.value.trim();
+  if (!isValidEmail(email)) {
+    forgotError.textContent = "Enter your registered email address.";
+    forgotEmailInput.focus();
+    return;
+  }
+  if (resetOtpVerifiedForEmail !== email) {
+    forgotError.textContent = "Verify the OTP sent to your email first.";
+    return;
+  }
+  const newPassword = forgotNewPasswordInput.value;
+  const passwordError = getSignupPasswordError(newPassword);
+  if (passwordError) {
+    updatePasswordRulesFor(newPassword, forgotPasswordRules, { highlightMissing: true });
+    forgotError.textContent = passwordError;
+    forgotNewPasswordInput.focus();
+    return;
+  }
+  if (newPassword !== forgotConfirmPasswordInput.value) {
+    forgotError.textContent = "Passwords do not match.";
+    forgotConfirmPasswordInput.focus();
+    return;
+  }
+
+  const res = await apiRequest(
+    "/api/auth/forgot-password/reset",
+    "POST",
+    { email, code, newPassword },
+    { silentError: true }
+  );
+  if (!res || !res.reset) {
+    forgotError.textContent = apiRequest.lastError || "Could not update password.";
+    return;
+  }
+
+  forgotForm.hidden = true;
+  loginForm.hidden = false;
+  document.querySelector(".account-prompt").hidden = false;
+  document.querySelector(".login-card .eyebrow").textContent = "A calmer, brighter day";
+  document.querySelector(".login-card h1").textContent = "Sign in to your space";
+  resetForgotPasswordUi();
+  loginEmail.value = email;
+  loginPassword.value = "";
+  loginError.textContent = "";
+  showToast("Password updated! Sign in with your new password.");
+  loginPassword.focus();
 });
 
 document.querySelector("#logout-button").addEventListener("click", () => {

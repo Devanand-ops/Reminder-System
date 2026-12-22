@@ -30,10 +30,56 @@
               <button type="button" id="toggle-password" aria-label="Show password">Show</button>
             </div>
           </label>
+          <div class="login-links">
+            <button type="button" class="text-link" id="show-forgot-password">Forgot password?</button>
+          </div>
           <p class="login-error" id="login-error" role="alert"></p>
           <button class="login-button" type="submit">Sign in</button>
         </form>
         <p class="account-prompt">Don't have an account? <button type="button" id="show-signup">Sign up</button></p>
+
+        <form id="forgot-form" autocomplete="off" novalidate hidden>
+          <div class="verification-wrap">
+            <label for="forgot-email">Registered email address</label>
+            <div class="code-field">
+              <input id="forgot-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+              <button type="button" class="send-code-button" id="send-reset-code">Send OTP</button>
+            </div>
+            <span class="field-status" id="forgot-email-status" aria-live="polite"></span>
+          </div>
+          <div class="verification-wrap" id="forgot-otp-wrap" hidden>
+            <label for="forgot-code">Verification OTP</label>
+            <div class="code-field">
+              <input id="forgot-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter 6-digit OTP" />
+              <button type="button" class="verify-code-button" id="verify-reset-code">Verify</button>
+            </div>
+            <span class="field-status" id="forgot-code-status" aria-live="polite"></span>
+          </div>
+          <div class="reset-password-wrap" id="forgot-password-wrap" hidden>
+            <label>New password
+              <div class="password-field">
+                <input id="forgot-new-password" type="password" autocomplete="off" data-lpignore="true" placeholder="Create a new password" minlength="6" />
+                <button type="button" id="toggle-forgot-password" aria-label="Show password">Show</button>
+              </div>
+              <ul class="password-rules" id="forgot-password-rules" aria-live="polite">
+                <li data-rule="length">6+ characters</li>
+                <li data-rule="upper">1 uppercase</li>
+                <li data-rule="lower">1 lowercase</li>
+                <li data-rule="number">1 number</li>
+                <li data-rule="special">1 special char</li>
+              </ul>
+            </label>
+            <label>Confirm new password
+              <div class="password-field">
+                <input id="forgot-confirm-password" type="password" autocomplete="off" data-lpignore="true" placeholder="Re-enter new password" minlength="6" />
+                <button type="button" id="toggle-forgot-confirm-password" aria-label="Show password">Show</button>
+              </div>
+            </label>
+            <button class="login-button" id="forgot-submit-button" type="submit">Change password</button>
+          </div>
+          <p class="login-error" id="forgot-error" role="alert"></p>
+          <p class="account-prompt">Remembered your password? <button type="button" id="back-to-signin">Sign in</button></p>
+        </form>
 
         <form id="signup-form" autocomplete="off" novalidate hidden>
           <label>Full name

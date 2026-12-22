@@ -310,6 +310,17 @@ async function initDatabase() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS \`password_resets\` (
+      \`email\` VARCHAR(190) NOT NULL,
+      \`code_hash\` VARCHAR(128) NOT NULL,
+      \`expires_at\` DATETIME NOT NULL,
+      \`verified\` TINYINT(1) NOT NULL DEFAULT 0,
+      \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (\`email\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS \`reminders\` (
       \`id\` BIGINT NOT NULL AUTO_INCREMENT,
       \`user_id\` INT NOT NULL,
@@ -376,23 +387,34 @@ function hashVerificationCode(email, code) {
     .digest("hex");
 }
 
-async function saveEmailVerification(email, code) {
+const OTP_TABLES = new Set(["email_verifications", "password_resets"]);
+
+function assertOtpTable(table) {
+  if (!OTP_TABLES.has(table)) {
+    throw new Error(`Invalid OTP table: ${table}`);
+  }
+  return table;
+}
+
+async function saveOtpRecord(table, email, code) {
+  const t = assertOtpTable(table);
   const codeHash = hashVerificationCode(email, code);
   await pool.execute(
-    `INSERT INTO \`email_verifications\` (\`email\`, \`code_hash\`, \`expires_at\`, \`verified\`)
+    `INSERT INTO \`${t}\` (\`email\`, \`code_hash\`, \`expires_at\`, \`verified\`)
      VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE), 0)
      ON DUPLICATE KEY UPDATE \`code_hash\` = VALUES(\`code_hash\`), \`expires_at\` = VALUES(\`expires_at\`), \`verified\` = 0`,
     [email, codeHash]
   );
 }
 
-async function checkEmailVerificationCode(email, code) {
+async function checkOtpRecord(table, email, code) {
+  const t = assertOtpTable(table);
   const trimmedCode = String(code || "").trim();
   if (!/^\d{6}$/.test(trimmedCode)) {
     return { ok: false, error: "Enter the 6-digit verification code sent to your email." };
   }
   const [rows] = await pool.execute(
-    "SELECT `code_hash`, (`expires_at` > NOW()) AS `not_expired` FROM `email_verifications` WHERE `email` = ? LIMIT 1",
+    `SELECT \`code_hash\`, (\`expires_at\` > NOW()) AS \`not_expired\` FROM \`${t}\` WHERE \`email\` = ? LIMIT 1`,
     [email]
   );
   const record = rows[0];
@@ -400,7 +422,7 @@ async function checkEmailVerificationCode(email, code) {
     return { ok: false, error: "Request a verification code first." };
   }
   if (!record.not_expired) {
-    await pool.execute("DELETE FROM `email_verifications` WHERE `email` = ?", [email]);
+    await pool.execute(`DELETE FROM \`${t}\` WHERE \`email\` = ?`, [email]);
     return { ok: false, error: "Verification code expired. Request a new code." };
   }
   const expected = Buffer.from(record.code_hash, "hex");
@@ -411,29 +433,65 @@ async function checkEmailVerificationCode(email, code) {
   return { ok: true };
 }
 
-async function verifyEmailCodeOnly(email, code) {
-  const check = await checkEmailVerificationCode(email, code);
+async function verifyOtpOnlyRecord(table, email, code) {
+  const t = assertOtpTable(table);
+  const check = await checkOtpRecord(t, email, code);
   if (!check.ok) return check;
   await pool.execute(
-    "UPDATE `email_verifications` SET `verified` = 1, `expires_at` = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE `email` = ?",
+    `UPDATE \`${t}\` SET \`verified\` = 1, \`expires_at\` = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE \`email\` = ?`,
     [email]
   );
   return { ok: true };
 }
 
-async function verifyAndConsumeEmailCode(email, code) {
+async function consumeOtpRecord(table, email, code) {
+  const t = assertOtpTable(table);
   const [rows] = await pool.execute(
-    "SELECT `verified`, (`expires_at` > NOW()) AS `not_expired` FROM `email_verifications` WHERE `email` = ? LIMIT 1",
+    `SELECT \`verified\`, (\`expires_at\` > NOW()) AS \`not_expired\` FROM \`${t}\` WHERE \`email\` = ? LIMIT 1`,
     [email]
   );
   const existing = rows[0];
   if (existing && existing.verified && existing.not_expired) {
-    await pool.execute("DELETE FROM `email_verifications` WHERE `email` = ?", [email]);
+    await pool.execute(`DELETE FROM \`${t}\` WHERE \`email\` = ?`, [email]);
     return { ok: true };
   }
-  const check = await checkEmailVerificationCode(email, code);
+  const check = await checkOtpRecord(t, email, code);
   if (!check.ok) return check;
-  await pool.execute("DELETE FROM `email_verifications` WHERE `email` = ?", [email]);
+  await pool.execute(`DELETE FROM \`${t}\` WHERE \`email\` = ?`, [email]);
+  return { ok: true };
+}
+
+function saveEmailVerification(email, code) {
+  return saveOtpRecord("email_verifications", email, code);
+}
+
+function verifyEmailCodeOnly(email, code) {
+  return verifyOtpOnlyRecord("email_verifications", email, code);
+}
+
+function verifyAndConsumeEmailCode(email, code) {
+  return consumeOtpRecord("email_verifications", email, code);
+}
+
+function savePasswordResetCode(email, code) {
+  return saveOtpRecord("password_resets", email, code);
+}
+
+function verifyPasswordResetCodeOnly(email, code) {
+  return verifyOtpOnlyRecord("password_resets", email, code);
+}
+
+async function resetPasswordWithVerifiedCode(email, code, newPassword) {
+  const user = await findUserByEmail(email);
+  if (!user) {
+    return { ok: false, error: "No account found with this email address." };
+  }
+  const check = await consumeOtpRecord("password_resets", email, code);
+  if (!check.ok) return check;
+
+  const passwordHash = hashPassword(newPassword);
+  await pool.execute("UPDATE `users` SET `password_hash` = ? WHERE `id` = ?", [passwordHash, user.id]);
+  await pool.execute("DELETE FROM `sessions` WHERE `user_id` = ?", [user.id]);
   return { ok: true };
 }
 
@@ -675,6 +733,9 @@ module.exports = {
   saveEmailVerification,
   verifyEmailCodeOnly,
   verifyAndConsumeEmailCode,
+  savePasswordResetCode,
+  verifyPasswordResetCodeOnly,
+  resetPasswordWithVerifiedCode,
   createSession,
   getUserBySessionToken,
   deleteSessionToken,

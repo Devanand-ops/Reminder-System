@@ -340,6 +340,76 @@ async function handleApi(request, response, requestPath) {
     return;
   }
 
+  if (requestPath === "/api/auth/forgot-password/send-code" && request.method === "POST") {
+    const payload = await readJson(request);
+    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    if (!isValidEmail(email)) {
+      sendJson(response, 400, { error: "Enter a valid email address." });
+      return;
+    }
+    const user = await db.findUserByEmail(email);
+    if (!user) {
+      sendJson(response, 404, { error: "No account found with this email address." });
+      return;
+    }
+    if (!mailer.isSmtpConfigured()) {
+      sendJson(response, 400, {
+        error: "Email sending is not configured yet. Set SMTP_USER and SMTP_PASS in backend/.env."
+      });
+      return;
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    await db.savePasswordResetCode(email, code);
+    try {
+      await mailer.sendPasswordResetCodeEmail({ to: user.email, name: user.name, code });
+      sendJson(response, 200, { sent: true, message: `OTP sent to ${user.email}` });
+    } catch (error) {
+      sendJson(response, 502, { error: `Unable to send OTP email to ${user.email}: ${error.message}` });
+    }
+    return;
+  }
+
+  if (requestPath === "/api/auth/forgot-password/verify-code" && request.method === "POST") {
+    const payload = await readJson(request);
+    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const code = typeof payload.code === "string" ? payload.code.trim() : "";
+    if (!isValidEmail(email)) {
+      sendJson(response, 400, { error: "Enter a valid email address." });
+      return;
+    }
+    const result = await db.verifyPasswordResetCodeOnly(email, code);
+    if (!result.ok) {
+      sendJson(response, 400, { error: result.error });
+      return;
+    }
+    sendJson(response, 200, { verified: true, message: "OTP verified! Set your new password." });
+    return;
+  }
+
+  if (requestPath === "/api/auth/forgot-password/reset" && request.method === "POST") {
+    const payload = await readJson(request);
+    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const code = typeof payload.code === "string" ? payload.code.trim() : "";
+    const newPassword = typeof payload.newPassword === "string" ? payload.newPassword : "";
+    if (!isValidEmail(email)) {
+      sendJson(response, 400, { error: "Enter a valid email address." });
+      return;
+    }
+    const passwordError = getSignupPasswordError(newPassword);
+    if (passwordError) {
+      sendJson(response, 400, { error: passwordError });
+      return;
+    }
+    const result = await db.resetPasswordWithVerifiedCode(email, code, newPassword);
+    if (!result.ok) {
+      sendJson(response, 400, { error: result.error });
+      return;
+    }
+    sendJson(response, 200, { reset: true, message: "Password updated! You can now sign in." });
+    return;
+  }
+
   if (requestPath === "/api/auth/logout" && request.method === "POST") {
     const token = getBearerToken(request);
     if (token) {
