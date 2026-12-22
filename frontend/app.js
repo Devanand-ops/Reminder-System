@@ -1368,6 +1368,7 @@ const forgotNewPasswordInput = document.querySelector("#forgot-new-password");
 const forgotConfirmPasswordInput = document.querySelector("#forgot-confirm-password");
 const forgotPasswordRules = document.querySelector("#forgot-password-rules");
 const forgotError = document.querySelector("#forgot-error");
+let lockedResetIdentifier = "";
 let resetOtpSentForEmail = "";
 let resetOtpVerifiedForEmail = "";
 
@@ -1377,10 +1378,11 @@ function setStatusEl(el, text, tone) {
 }
 
 function resetForgotPasswordUi() {
+  lockedResetIdentifier = "";
   resetOtpSentForEmail = "";
   resetOtpVerifiedForEmail = "";
-  forgotEmailInput.disabled = false;
-  forgotEmailInput.readOnly = false;
+  forgotEmailInput.disabled = true;
+  forgotEmailInput.readOnly = true;
   forgotEmailInput.value = "";
   sendResetCodeButton.hidden = false;
   sendResetCodeButton.disabled = false;
@@ -1433,27 +1435,32 @@ forgotCodeInput.addEventListener("input", () => {
 });
 
 forgotEmailInput.addEventListener("input", () => {
-  if (resetOtpSentForEmail || resetOtpVerifiedForEmail) {
-    forgotEmailInput.value = resetOtpVerifiedForEmail || resetOtpSentForEmail;
-    return;
-  }
-  forgotError.textContent = "";
-  setStatusEl(forgotEmailStatus, "", "");
+  forgotEmailInput.value = resetOtpVerifiedForEmail || resetOtpSentForEmail || lockedResetIdentifier;
 });
 
 document.querySelector("#show-forgot-password").addEventListener("click", () => {
+  const typed = loginEmail.value.trim();
+  loginError.textContent = "";
+  if (!typed || (typed.includes("@") && !isValidEmail(typed))) {
+    loginError.textContent = typed.includes("@")
+      ? "Enter a valid email address first to reset your password."
+      : "Enter your email address or username first to reset your password.";
+    loginEmail.focus();
+    return;
+  }
+
   loginForm.hidden = true;
   signupForm.hidden = true;
   document.querySelector(".account-prompt").hidden = true;
   resetForgotPasswordUi();
-  const typed = loginEmail.value.trim();
-  if (isValidEmail(typed)) {
-    forgotEmailInput.value = typed;
-  }
+  lockedResetIdentifier = typed;
+  forgotEmailInput.value = lockedResetIdentifier;
+  forgotEmailInput.disabled = true;
+  forgotEmailInput.readOnly = true;
   forgotForm.hidden = false;
   document.querySelector(".login-card .eyebrow").textContent = "Account recovery";
   document.querySelector(".login-card h1").textContent = "Reset your password";
-  forgotEmailInput.focus();
+  sendResetCodeButton.focus();
 });
 
 document.querySelector("#back-to-signin").addEventListener("click", () => {
@@ -1468,11 +1475,10 @@ document.querySelector("#back-to-signin").addEventListener("click", () => {
 });
 
 sendResetCodeButton.addEventListener("click", async () => {
-  const email = forgotEmailInput.value.trim().toLowerCase();
+  const identifier = resetOtpSentForEmail || lockedResetIdentifier;
   forgotError.textContent = "";
-  if (!isValidEmail(email)) {
-    setStatusEl(forgotEmailStatus, "Enter a valid email address.", "invalid");
-    forgotEmailInput.focus();
+  if (!identifier) {
+    setStatusEl(forgotEmailStatus, "Return to Sign in and enter your email or username first.", "invalid");
     return;
   }
   sendResetCodeButton.disabled = true;
@@ -1480,20 +1486,20 @@ sendResetCodeButton.addEventListener("click", async () => {
   const sent = await apiRequest(
     "/api/auth/forgot-password/send-code",
     "POST",
-    { email },
+    { email: identifier },
     { silentError: true }
   );
   sendResetCodeButton.disabled = false;
   if (!sent) {
-    sendResetCodeButton.textContent = resetOtpSentForEmail === email ? "Resend" : "Send OTP";
+    sendResetCodeButton.textContent = resetOtpSentForEmail ? "Resend" : "Send OTP";
     const errMsg = apiRequest.lastError || "Could not send reset OTP.";
     setStatusEl(forgotEmailStatus, errMsg, "invalid");
-    forgotEmailInput.focus();
     return;
   }
-  resetOtpSentForEmail = email;
+  const resolvedEmail = (sent.email || identifier).toLowerCase();
+  resetOtpSentForEmail = resolvedEmail;
   resetOtpVerifiedForEmail = "";
-  forgotEmailInput.value = email;
+  forgotEmailInput.value = resolvedEmail;
   forgotEmailInput.disabled = true;
   forgotEmailInput.readOnly = true;
   sendResetCodeButton.textContent = "Resend";
@@ -1504,7 +1510,7 @@ sendResetCodeButton.addEventListener("click", async () => {
   verifyResetCodeButton.textContent = "Verify";
   verifyResetCodeButton.classList.remove("verified");
   forgotPasswordWrap.hidden = true;
-  setStatusEl(forgotEmailStatus, sent.message || `OTP sent to ${email}`, "valid");
+  setStatusEl(forgotEmailStatus, sent.message || `OTP sent to ${resolvedEmail}`, "valid");
   setStatusEl(forgotCodeStatus, "Enter the 6-digit OTP and click Verify.", "");
   forgotCodeInput.focus();
 });

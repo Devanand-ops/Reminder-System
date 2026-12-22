@@ -728,6 +728,7 @@ module.exports = {
   initDatabase,
   closeDatabase,
   findUserByEmail,
+  findUsersByName,
   createUser,
   verifyUserCredentials,
   saveEmailVerification,

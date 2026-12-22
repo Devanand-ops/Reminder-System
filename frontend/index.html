@@ -40,9 +40,9 @@
 
         <form id="forgot-form" autocomplete="off" novalidate hidden>
           <div class="verification-wrap">
-            <label for="forgot-email">Registered email address</label>
+            <label for="forgot-email">Account email or username</label>
             <div class="code-field">
-              <input id="forgot-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+              <input id="forgot-email" type="text" readonly disabled required />
               <button type="button" class="send-code-button" id="send-reset-code">Send OTP</button>
             </div>
             <span class="field-status" id="forgot-email-status" aria-live="polite"></span>

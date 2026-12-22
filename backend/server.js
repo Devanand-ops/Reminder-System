@@ -342,16 +342,42 @@ async function handleApi(request, response, requestPath) {
 
   if (requestPath === "/api/auth/forgot-password/send-code" && request.method === "POST") {
     const payload = await readJson(request);
-    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
-    if (!isValidEmail(email)) {
-      sendJson(response, 400, { error: "Enter a valid email address." });
+    const rawIdentifier = typeof payload.email === "string"
+      ? payload.email
+      : (typeof payload.username === "string" ? payload.username : "");
+    const identifier = rawIdentifier.trim();
+    if (!identifier) {
+      sendJson(response, 400, { error: "Enter your email address or username first." });
       return;
     }
-    const user = await db.findUserByEmail(email);
-    if (!user) {
-      sendJson(response, 404, { error: "No account found with this email address." });
-      return;
+
+    let user = null;
+    if (identifier.includes("@")) {
+      const normalized = identifier.toLowerCase();
+      if (!isValidEmail(normalized)) {
+        sendJson(response, 400, { error: "Enter a valid email address." });
+        return;
+      }
+      user = await db.findUserByEmail(normalized);
+      if (!user) {
+        sendJson(response, 404, { error: "No account found with this email address." });
+        return;
+      }
+    } else {
+      const matches = await db.findUsersByName(identifier);
+      if (matches.length === 0) {
+        sendJson(response, 404, { error: "No account found with this username." });
+        return;
+      }
+      if (matches.length > 1) {
+        sendJson(response, 400, {
+          error: "Multiple accounts share this name. Sign in using your email address first."
+        });
+        return;
+      }
+      user = matches[0];
     }
+
     if (!mailer.isSmtpConfigured()) {
       sendJson(response, 400, {
         error: "Email sending is not configured yet. Set SMTP_USER and SMTP_PASS in backend/.env."
@@ -359,11 +385,12 @@ async function handleApi(request, response, requestPath) {
       return;
     }
 
+    const targetEmail = user.email.toLowerCase();
     const code = String(crypto.randomInt(100000, 1000000));
-    await db.savePasswordResetCode(email, code);
+    await db.savePasswordResetCode(targetEmail, code);
     try {
       await mailer.sendPasswordResetCodeEmail({ to: user.email, name: user.name, code });
-      sendJson(response, 200, { sent: true, message: `OTP sent to ${user.email}` });
+      sendJson(response, 200, { sent: true, email: targetEmail, message: `OTP sent to ${user.email}` });
     } catch (error) {
       sendJson(response, 502, { error: `Unable to send OTP email to ${user.email}: ${error.message}` });
     }
