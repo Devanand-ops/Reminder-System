@@ -909,9 +909,11 @@ document.querySelector("#toggle-password").addEventListener("click", (event) => 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   loginError.textContent = "";
-  const email = loginEmail.value.trim();
-  if (!isValidEmail(email)) {
-    loginError.textContent = "Enter a valid email address.";
+  const identifier = loginEmail.value.trim();
+  if (!identifier || (identifier.includes("@") && !isValidEmail(identifier))) {
+    loginError.textContent = identifier.includes("@")
+      ? "Enter a valid email address."
+      : "Enter your email address or username.";
     loginEmail.focus();
     return;
   }
@@ -921,12 +923,14 @@ loginForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  const session = await apiRequest("/api/auth/login", "POST", {
-    email,
-    password: loginPassword.value
-  });
+  const session = await apiRequest(
+    "/api/auth/login",
+    "POST",
+    { email: identifier, password: loginPassword.value },
+    { silentError: true }
+  );
   if (!session) {
-    loginError.textContent = apiRequest.lastError || "Invalid email or password.";
+    loginError.textContent = apiRequest.lastError || "Invalid email/username or password.";
     return;
   }
   sessionStorage.setItem("remindly-session", JSON.stringify(session));

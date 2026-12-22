@@ -324,16 +324,19 @@ async function handleApi(request, response, requestPath) {
 
   if (requestPath === "/api/auth/login" && request.method === "POST") {
     const payload = await readJson(request);
-    const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const rawIdentifier = typeof payload.email === "string"
+      ? payload.email
+      : (typeof payload.username === "string" ? payload.username : "");
+    const identifier = rawIdentifier.trim();
     const password = typeof payload.password === "string" ? payload.password : "";
 
-    const user = await db.verifyUserCredentials(email, password);
+    const user = await db.verifyUserCredentials(identifier, password);
     if (user) {
       const token = await db.createSession(user.id);
       sendJson(response, 200, { ...user, token });
       return;
     }
-    sendJson(response, 401, { error: "Invalid email or password" });
+    sendJson(response, 401, { error: "Invalid email/username or password" });
     return;
   }
 

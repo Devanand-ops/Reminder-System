@@ -445,6 +445,14 @@ async function findUserByEmail(email) {
   return rows[0] || null;
 }
 
+async function findUsersByName(name) {
+  const [rows] = await pool.execute(
+    "SELECT `id`, `name`, `email`, `password_hash` FROM `users` WHERE LOWER(`name`) = LOWER(?)",
+    [name]
+  );
+  return rows;
+}
+
 async function createUser({ name, email, password }) {
   const passwordHash = hashPassword(password);
   const [result] = await pool.execute(
@@ -454,11 +462,24 @@ async function createUser({ name, email, password }) {
   return { id: Number(result.insertId), email, name };
 }
 
-async function verifyUserCredentials(email, password) {
-  const user = await findUserByEmail(email);
-  if (!user) return null;
-  if (!verifyPassword(password, user.password_hash)) return null;
-  return { id: Number(user.id), email: user.email, name: user.name };
+async function verifyUserCredentials(identifier, password) {
+  const clean = typeof identifier === "string" ? identifier.trim() : "";
+  if (!clean || typeof password !== "string" || !password) return null;
+
+  const byEmail = await findUserByEmail(clean.toLowerCase());
+  if (byEmail && verifyPassword(password, byEmail.password_hash)) {
+    return { id: Number(byEmail.id), email: byEmail.email, name: byEmail.name };
+  }
+
+  if (!clean.includes("@")) {
+    const byName = await findUsersByName(clean);
+    for (const user of byName) {
+      if (verifyPassword(password, user.password_hash)) {
+        return { id: Number(user.id), email: user.email, name: user.name };
+      }
+    }
+  }
+  return null;
 }
 
 async function createSession(userId) {
